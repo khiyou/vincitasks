@@ -9,19 +9,14 @@ Travail en trinôme : @khiyou, @LuBoys, @grekszdalma.
 
 ### Règles de protection choisies et justification
 
-Ruleset appliqué à la branche par défaut (`main`), statut **Active** :
+Ruleset actif sur `main` :
 
-| Règle | Réglage | Risque couvert |
-|---|---|---|
-| Restrict deletions | activée | Empêche la suppression accidentelle ou malveillante de `main` et de tout son historique. |
-| Block force pushes | activée | Empêche de réécrire l'historique publié et d'écraser le travail des autres. |
-| Require a pull request before merging | 1 approbation | Aucun code n'arrive sur `main` sans avoir été relu par une autre personne. |
-| Dismiss stale pull request approvals when new commits are pushed | activée | Une approbation ne couvre pas du code ajouté après la relecture. |
-| Require review from Code Owners | activée | Les responsables désignés dans `.github/CODEOWNERS` doivent valider, en particulier pour les workflows CI. |
-| Require conversation resolution before merging | activée | Les remarques de revue ne peuvent pas être ignorées avant la fusion. |
-| Bypass list | vide | Personne, administrateur compris, ne peut contourner ces règles. |
-
-Nous sommes trois sur le dépôt, donc l'approbation obligatoire peut toujours être donnée par un autre membre que l'auteur de la PR.
+- **Restrict deletions / Block force pushes** : on ne peut ni supprimer `main` ni réécrire son historique.
+- **PR obligatoire, 1 approbation** : tout code est relu par un autre membre du trinôme avant la fusion.
+- **Dismiss stale approvals** : une approbation ne couvre pas du code ajouté après la relecture.
+- **Review from Code Owners** : les responsables désignés valident, notamment les workflows CI.
+- **Conversation resolution** : aucune remarque de revue ne reste ignorée.
+- **Bypass list vide** : personne, administrateur compris, ne contourne ces règles.
 
 ### Preuve du refus de push direct (capture)
 
