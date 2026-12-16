@@ -1,6 +1,6 @@
 # VinciTasks
 
-![CI](https://github.com/<compte>/vincitasks/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/khiyou/vincitasks/actions/workflows/ci.yml/badge.svg)
 
 API de gestion de tâches utilisée comme fil rouge du module **CI/CD – M1** (Mastère DevOps, Sup de Vinci 2026-2027).
 
