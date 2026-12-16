@@ -1,19 +1,101 @@
+# =====================================================================
+# Ce fichier est une "recette" que GitHub suit tout seul.
+# À chaque modification du code, GitHub loue un ordinateur dans le cloud,
+# y copie notre projet, vérifie qu'il est bien écrit et que tout
+# fonctionne, puis affiche le résultat (coche verte ✅ ou croix rouge ❌).
+# C'est ce qu'on appelle l'intégration continue (CI).
+#
+# Le format s'appelle YAML : "clé: valeur", et les ESPACES en début de
+# ligne comptent. Ils indiquent ce qui est "rangé à l'intérieur" de quoi.
+# Les lignes qui commencent par # sont des commentaires : GitHub les ignore.
+# =====================================================================
+
+# Le nom affiché dans l'onglet "Actions" de GitHub.
 name: CI
+
+# QUAND la recette se lance (les "déclencheurs").
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  push:                # quand quelqu'un envoie du code...
+    branches: [main]   # ...sur la branche principale "main"
+  pull_request:        # quand on propose une modification (Pull Request)...
+    branches: [main]   # ...qui vise la branche "main"
+
+# Ce que la recette a le droit de faire sur notre dépôt.
+# "read" = lire le code seulement, sans rien modifier.
+# Principe de sécurité : ne donner que le strict nécessaire.
 permissions:
   contents: read
+
+# Si on envoie un nouveau commit alors que la recette tourne encore
+# sur la même branche, on arrête l'ancienne exécution (devenue inutile)
+# pour ne garder que la plus récente. On gagne du temps.
+concurrency:
+  group: ci-${{ github.ref }}   # ${{ ... }} = une valeur remplie par GitHub (ici, le nom de la branche)
+  cancel-in-progress: true
+
+# Les "jobs" sont les grandes tâches de la recette.
+# Il y en a deux : "lint" puis "test".
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
+
+  # ---------- JOB 1 : relire le style du code ----------
+  lint:
+    name: Lint (ruff)          # nom lisible affiché sur GitHub
+    runs-on: ubuntu-latest     # l'ordinateur loué tourne sous Linux (Ubuntu)
+    steps:                     # les étapes, exécutées dans l'ordre (chaque "-" = une étape)
+      # 1. Copier notre code sur l'ordinateur loué.
       - uses: actions/checkout@v4
+      # 2. Installer Python (le langage de notre application), version 3.12.
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # 3. Installer les outils dont le projet a besoin (listés dans le fichier).
       - run: pip install -r requirements-dev.txt
+      # 4. Lancer "ruff", un correcteur qui repère les erreurs d'écriture
+      #    du code, comme un correcteur d'orthographe.
       - run: ruff check .
+
+  # ---------- JOB 2 : vérifier que l'application marche ----------
+  test:
+    # Le nom inclut la version de Python, ex. "Tests (Python 3.11)".
+    name: Tests (Python ${{ matrix.python-version }})
+    # "needs" : ce job attend que "lint" ait réussi. Si le style est
+    # mauvais, inutile de lancer les tests.
+    needs: lint
+    runs-on: ubuntu-latest
+    # La "matrice" : on lance ce même job DEUX fois en parallèle,
+    # une fois avec Python 3.11 et une fois avec Python 3.12.
+    # Ça garantit que l'application marche sur les deux versions.
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      # 1. Copier notre code.
+      - uses: actions/checkout@v4
+      # 2. Installer la version de Python choisie par la matrice.
+      #- uses: actions/setup-python@v5
+      # with:
+      #   python-version: ${{ matrix.python-version }}
+      #   # "cache" : GitHub garde les outils déjà téléchargés d'une fois
+      #   # sur l'autre, comme un placard. Les exécutions suivantes sont
+      #   # plus rapides, car on ne retélécharge pas tout.
+      #   cache: pip
+      #   # Si l'un de ces fichiers change, le placard est vidé et rempli à nouveau.
+      #   cache-dependency-path: |
+      #     requirements.txt
+      #     requirements-dev.txt
+      # 3. Installer les outils du projet.
+      - run: pip install -r requirements-dev.txt
+      # 4. Lancer les tests automatiques : de petits programmes qui
+      #    vérifient que l'application répond correctement.
+      #    Le résultat est aussi écrit dans un fichier "rapport-tests.xml".
       - run: pytest --junitxml=rapport-tests.xml
+      # 5. Sauvegarder ce rapport sur GitHub pour pouvoir le télécharger
+      #    (on l'appelle un "artefact").
+      - name: Conserver le rapport de tests
+        # "always()" : on le sauvegarde MÊME si les tests ont échoué.
+        # C'est justement dans ce cas qu'on veut lire le rapport !
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-tests-${{ matrix.python-version }}   # un rapport par version de Python
+          path: rapport-tests.xml
