@@ -1,0 +1,61 @@
+name: Rollback production
+
+# Lancement manuel : Actions > Rollback production > Run workflow
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version à restaurer (ex. 1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    name: Retour arrière production
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    # Même environnement que le déploiement : approbation obligatoire
+    environment:
+      name: production
+    env:
+      # L'entrée passe par une variable d'environnement, jamais directement dans le script
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: img
+        name: Vérifier que l'image existe
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version invalide : '$VERSION' (format attendu : 1.0.0)"
+            exit 1
+          fi
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:${VERSION}"
+          if ! docker pull "$IMAGE"; then
+            echo "::error::L'image $IMAGE n'existe pas dans le registre"
+            exit 1
+          fi
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - run: bash scripts/deploy.sh production "${{ steps.img.outputs.image }}"
+      - run: bash scripts/smoke-test.sh "$VERSION"
+
+      - name: Trace du retour arrière
+        run: |
+          {
+            echo "### Retour arrière production"
+            echo "- Image : \`${{ steps.img.outputs.image }}\`"
+            echo "- Version restaurée : $VERSION"
+            echo "- Déclenché par : ${{ github.actor }}"
+            echo "- Fin : $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+          } >> "$GITHUB_STEP_SUMMARY"
