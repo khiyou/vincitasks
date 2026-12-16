@@ -72,17 +72,17 @@ jobs:
       # 1. Copier notre code.
       - uses: actions/checkout@v4
       # 2. Installer la version de Python choisie par la matrice.
-      #- uses: actions/setup-python@v5
-      # with:
-      #   python-version: ${{ matrix.python-version }}
-      #   # "cache" : GitHub garde les outils déjà téléchargés d'une fois
-      #   # sur l'autre, comme un placard. Les exécutions suivantes sont
-      #   # plus rapides, car on ne retélécharge pas tout.
-      #   cache: pip
-      #   # Si l'un de ces fichiers change, le placard est vidé et rempli à nouveau.
-      #   cache-dependency-path: |
-      #     requirements.txt
-      #     requirements-dev.txt
+      - uses: actions/setup-python@v5
+       with:
+         python-version: ${{ matrix.python-version }}
+         # "cache" : GitHub garde les outils déjà téléchargés d'une fois
+         # sur l'autre, comme un placard. Les exécutions suivantes sont
+         # plus rapides, car on ne retélécharge pas tout.
+         cache: pip
+         # Si l'un de ces fichiers change, le placard est vidé et rempli à nouveau.
+         cache-dependency-path: |
+           requirements.txt
+           requirements-dev.txt
       # 3. Installer les outils du projet.
       - run: pip install -r requirements-dev.txt
       # 4. Lancer les tests automatiques : de petits programmes qui
