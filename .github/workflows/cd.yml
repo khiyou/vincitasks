@@ -1,0 +1,49 @@
+name: CD
+
+# Se lance à chaque push sur main et à chaque tag de version (ex. v1.2.0)
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+
+jobs:
+  image:
+    name: Image Docker
+    runs-on: ubuntu-latest
+    # Uniquement le nécessaire : lire le code et publier dans GitHub Packages
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      # Buildx : moteur de build Docker, requis pour le cache type=gha
+      - uses: docker/setup-buildx-action@v3
+
+      # Connexion au registre ghcr.io avec le jeton fourni automatiquement par GitHub
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Calcule les étiquettes de l'image : sha-xxxxxxx et, sur un tag, 1.2.0
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha
+            type=semver,pattern={{version}}
+
+      # Construit et publie l'image, en réutilisant le cache des builds précédents
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

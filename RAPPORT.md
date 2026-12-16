@@ -24,9 +24,42 @@ Un commit poussé directement sur `main` est refusé avec l'erreur `GH013: Repos
 
 ![Push direct refusé](captures/etape4-push-refuse.png)
 
-### Durée du pipeline avant / après cache
+### TP 1B – Premier pipeline
 
-À compléter (TP 1B et 1C).
+**Étape 8 – Exécution.** Le premier pipeline (un seul job `test`) dure **21 s** au total, dont **17 s** pour le job et **6 s** pour `pip install`.
+
+![Job du premier pipeline](captures/etape8-job-premier-pipeline.png)
+
+**Étape 9 – Test cassé.** Avec `test_health` modifié pour attendre `"ko"`, le job échoue en 10 s. Dans les logs, la ligne qui donne la cause est :
+`FAILED tests/test_tasks.py::test_health - AssertionError: assert 'ok' == 'ko'`.
+Après `git revert HEAD`, le pipeline repasse au vert.
+
+![Log de l'échec](captures/etape9-log-echec.png)
+![Retour au vert](captures/etape9-retour-au-vert.png)
+
+**Délai de retour.** Entre le push et l'échec affiché sur la PR, il s'est écoulé environ __ s. Ce délai est important : plus l'équipe apprend vite qu'un changement casse quelque chose, moins l'erreur coûte cher à corriger, et moins elle risque d'atteindre `main` ou la production.
+
+### TP 1C – Industrialisation
+
+**Étape 10 – Jobs et matrice.** Le workflow a maintenant un job `Lint (ruff)` et un job `Tests` qui dépend de lui (`needs: lint`) et tourne sur Python 3.11 et 3.12. Le rapport JUnit est archivé même en cas d'échec (`if: always()`), soit 2 artefacts par exécution. Les permissions sont limitées à `contents: read`.
+
+**Étape 11 – Cache pip.** Durée de l'étape `pip install` :
+
+- Sans cache : __ s (pipeline total : 52 s)
+- Avec cache, 1er passage : __ s (pipeline total : 30 s)
+- Avec cache, 2e passage : __ s (pipeline total : 40 s)
+
+Le premier passage remplit le cache, et les suivants le réutilisent au lieu de tout retélécharger. La durée totale varie aussi avec la disponibilité des machines GitHub (le lint seul passe de 10 s à 18 s), donc c'est la durée de `pip install` qu'il faut comparer.
+
+![Sans cache](captures/etape11-sans-cache.png)
+![Cache, 1er passage](captures/etape11-cache-passage1.png)
+![Cache, 2e passage](captures/etape11-cache-passage2.png)
+
+**Étape 12 – Checks obligatoires.** Le ruleset de `main` exige les checks `Lint (ruff)`, `Tests (Python 3.11)` et `Tests (Python 3.12)`, ainsi qu'une branche à jour avant la fusion. Une PR dont un test échoue ne peut plus être fusionnée.
+
+![PR bloquée par un test en échec](captures/etape12-pr-bloquee.png)
+
+**Étape 13 – Badge et concurrence.** Le badge CI est affiché en haut du README. Le bloc `concurrency` annule l'exécution en cours quand un nouveau commit est poussé sur la même branche, ce qui évite de consommer des minutes de CI pour un commit déjà dépassé.
 
 ### Difficultés rencontrées
 

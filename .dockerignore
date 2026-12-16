@@ -1,0 +1,14 @@
+.git
+.github
+.venv
+tests
+*.db
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+rapport-tests.xml
+captures
+*.pdf
+*.md
+.env
