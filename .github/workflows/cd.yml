@@ -1,33 +1,36 @@
+# Corrigé TP 2A/2B/2C – livraison et déploiement continus
 name: CD
 
-# Se lance à chaque push sur main et à chaque tag de version (ex. v1.2.0)
 on:
   push:
     branches: [main]
     tags: ["v*.*.*"]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false   # on n'interrompt jamais un déploiement en cours
+
 jobs:
   image:
-    name: Image Docker
+    name: Build et publication de l'image
     runs-on: ubuntu-latest
-    # Uniquement le nécessaire : lire le code et publier dans GitHub Packages
     permissions:
       contents: read
       packages: write
+    outputs:
+      image: ${{ steps.ref.outputs.image }}
+      version: ${{ steps.meta.outputs.version }}
     steps:
       - uses: actions/checkout@v4
-
-      # Buildx : moteur de build Docker, requis pour le cache type=gha
       - uses: docker/setup-buildx-action@v3
-
-      # Connexion au registre ghcr.io avec le jeton fourni automatiquement par GitHub
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      # Calcule les étiquettes de l'image : sha-xxxxxxx et, sur un tag, 1.2.0
       - id: meta
         uses: docker/metadata-action@v5
         with:
@@ -35,15 +38,77 @@ jobs:
           tags: |
             type=sha
             type=semver,pattern={{version}}
-
-      # Construit et publie l'image, en réutilisant le cache des builds précédents
-      - uses: docker/build-push-action@v6
+            type=semver,pattern={{major}}.{{minor}}
+      - id: build
+        uses: docker/build-push-action@v6
         with:
           context: .
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: |
-            APP_VERSION=${{ steps.meta.outputs.version }}
+          build-args: APP_VERSION=${{ steps.meta.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - id: ref
+        name: Référence immuable (digest)
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}@${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
+
+  deploy-recette:
+    name: Déploiement recette
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    environment:
+      name: recette
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: bash scripts/deploy.sh recette "${{ needs.image.outputs.image }}"
+      - run: bash scripts/smoke-test.sh "${{ needs.image.outputs.version }}"
+
+  deploy-production:
+    name: Déploiement production
+    needs: [image, deploy-recette]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    environment:
+      name: production   # protégé : relecteur requis, auteur exclu (Settings > Environments)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: bash scripts/deploy.sh production "${{ needs.image.outputs.image }}"
+      - run: bash scripts/smoke-test.sh "${{ needs.image.outputs.version }}"
+      - name: Trace de déploiement
+        run: |
+          {
+            echo "### Déploiement production"
+            echo "- Image : \`${{ needs.image.outputs.image }}\`"
+            echo "- Version : ${{ needs.image.outputs.version }}"
+            echo "- Commit : ${{ github.sha }}"
+            echo "- Déclenché par : ${{ github.actor }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Release GitHub
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: deploy-production
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
