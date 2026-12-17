@@ -3,9 +3,11 @@ name: secrets
 on: 
   push: 
     branches: [main]
-  pull request:
+  pull_request:
     branches: [main]
+
 permissions: {}
+
 jobs:
   secrets:
     name: Secrets (gitleaks)
