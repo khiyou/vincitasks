@@ -69,6 +69,26 @@ Le premier passage remplit le cache, et les suivants le réutilisent au lieu de 
 
 ## Jour 2 – Build, versionnement et déploiement continu
 
+### Étape 8 – Release v1.1.0
+
+Le job `release` ne tourne que sur les tags `v*`, après la production, avec la seule permission `contents: write`.
+
+La v1.1.0 est un **incrément mineur** : elle ajoute une fonctionnalité (le champ `priorite`) sans rien casser. Les clients existants continuent de fonctionner, car le champ est facultatif et vaut `normale` par défaut. Une rupture de compatibilité aurait demandé une version majeure (2.0.0), et une simple correction une version de correctif (1.0.1).
+
+### Étape 9 – Workflow de retour arrière
+
+`rollback.yml` se lance à la main avec une version obligatoire. Il s'exécute dans l'environnement `production`, donc avec approbation. Il échoue explicitement si la version est mal formée ou si l'image n'existe pas, puis il déploie l'image et lance le test de fumée avec cette version.
+
+### Étape 10 – Exercice d'incident (1.1.0 → 1.0.0)
+
+- Décision de revenir à la 1.0.0 : __h__
+- Test de fumée réussi : __h__
+- **Temps de restauration : __ min**, dont environ __ min d'attente de l'approbation.
+
+Deux idées pour réduire ce temps :
+- Désigner plusieurs approbateurs disponibles pour la production, ou une astreinte : l'attente humaine est l'étape la plus longue.
+- Garder l'image précédente déjà téléchargée sur la cible, ou basculer entre deux environnements (blue/green), pour revenir en arrière sans téléchargement ni redémarrage à froid.
+
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
