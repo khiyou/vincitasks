@@ -81,9 +81,12 @@ La v1.1.0 est un **incrément mineur** : elle ajoute une fonctionnalité (le cha
 
 ### Étape 10 – Exercice d'incident (1.1.0 → 1.0.0)
 
-- Décision de revenir à la 1.0.0 : __h__
-- Test de fumée réussi : __h__
-- **Temps de restauration : __ min**, dont environ __ min d'attente de l'approbation.
+- Décision de revenir à la 1.0.0 : 10h02
+- Rollback lancé : 10h03
+- Test de fumée réussi : 10h04 min 58 s (09:04:58 UTC dans le résumé)
+- **Temps de restauration : environ 3 min.** Sur 1 min 51 s d'exécution du workflow, le déploiement lui-même ne dure que 11 s : le reste, environ 1 min 40 s, est l'attente de l'approbation.
+
+![Résumé du retour arrière](captures/etape10-rollback-resume.png)
 
 Deux idées pour réduire ce temps :
 - Désigner plusieurs approbateurs disponibles pour la production, ou une astreinte : l'attente humaine est l'étape la plus longue.
