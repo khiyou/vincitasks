@@ -69,6 +69,40 @@ Le premier passage remplit le cache, et les suivants le réutilisent au lieu de 
 
 ## Jour 2 – Build, versionnement et déploiement continu
 
+### Étapes 1-2 – Dockerfile et test local
+
+Le Dockerfile est multi-stage : l'étape `build` installe les dépendances dans `/install`, et l'image finale `python:3.12-slim` ne copie que ce résultat. L'application tourne avec gunicorn, sous l'utilisateur non root `10001`, avec un `HEALTHCHECK` sur `/health`.
+
+En local, `/health` renvoie `{"status":"ok","version":"0.0.1-local"}` et `docker exec vt id` affiche `uid=10001(app)`.
+
+![Health en local](captures/j2-etape2-health-local.png)
+![Utilisateur non root](captures/j2-etape2-uid-non-root.png)
+
+**Tailles d'image :**
+- `python:3.12-slim` : **195,86 Mo**
+- `python:3.12` (image complète) : **1,63 Go**
+
+L'image slim est environ 8 fois plus légère. Elle se télécharge et se déploie plus vite, et elle contient moins de paquets, donc moins de failles potentielles.
+
+![Tailles des images](captures/j2-etape2-tailles-images.png)
+
+### Étapes 3-4 – Publication sur GHCR et version 1.0.0
+
+Le workflow `cd.yml` construit l'image et la publie sur `ghcr.io/khiyou/vincitasks` avec les tags `sha-xxxxxxx` et `1.0.0`, en utilisant le cache de build GitHub Actions.
+
+Digest de l'image 1.0.0 :
+`sha256:57c24de5d4079f6ee0ee0895bb185123b1c1c3c109fe3a204ca66e693329d2ba`
+
+Un **tag** (`1.0.0`, `latest`) est une étiquette lisible qui peut être déplacée vers une autre image. Un **digest** est l'empreinte du contenu exact de l'image : il ne change jamais, c'est pourquoi on déploie par digest pour savoir précisément ce qui tourne.
+
+### Étapes 5-7 – Recette et production
+
+L'environnement `recette` n'a pas de protection. L'environnement `production` exige l'approbation d'un relecteur, et les deux n'acceptent que `main` et les tags `v*`. Le pipeline enchaîne la construction de l'image, le déploiement en recette, puis une attente d'approbation avant la production. Chaque déploiement se fait par digest et se termine par un test de fumée qui vérifie la version.
+
+![Attente d'approbation de la production](captures/j2-etape7-attente-approbation.png)
+
+![Résumé du déploiement en production](captures/j2-etape7-resume-production.png)
+
 ### Étape 8 – Release v1.1.0
 
 Le job `release` ne tourne que sur les tags `v*`, après la production, avec la seule permission `contents: write`.
@@ -81,9 +115,13 @@ La v1.1.0 est un **incrément mineur** : elle ajoute une fonctionnalité (le cha
 
 ### Étape 10 – Exercice d'incident (1.1.0 → 1.0.0)
 
-- Décision de revenir à la 1.0.0 : __h__
-- Test de fumée réussi : __h__
-- **Temps de restauration : __ min**, dont environ __ min d'attente de l'approbation.
+- Décision de revenir à la 1.0.0 : 10h02
+- Rollback lancé : 10h03
+- Test de fumée réussi : 10h04 min 58 s (09:04:58 UTC dans le résumé)
+- **Temps de restauration : environ 3 min.** Sur 1 min 51 s d'exécution du workflow, le déploiement lui-même ne dure que 11 s : le reste, environ 1 min 40 s, est l'attente de l'approbation.
+
+![Attente d'approbation du retour arrière](captures/j2-etape10-attente-approbation-rollback.png)
+![Résumé du retour arrière](captures/etape10-rollback-resume.png)
 
 Deux idées pour réduire ce temps :
 - Désigner plusieurs approbateurs disponibles pour la production, ou une astreinte : l'attente humaine est l'étape la plus longue.
