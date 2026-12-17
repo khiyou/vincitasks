@@ -16,8 +16,11 @@ ENV APP_VERSION=${APP_VERSION} \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-# Utilisateur non root
-RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app
+# Correctifs de sécurité des paquets système (openssl, libc...), puis utilisateur non root
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app
 
 # On ne récupère que le résultat de l'étape build
 COPY --from=build /install /usr/local

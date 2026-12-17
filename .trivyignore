@@ -1,0 +1,10 @@
+# Exceptions aux scans Trivy (règle PSSI R8 : justifiée, validée par le RSSI, 30 jours maximum).
+# Aucune vulnérabilité HIGH/CRITICAL ne reste sans correctif à ce jour.
+# L'exception ci-dessous est FICTIVE : elle illustre le format attendu.
+#
+# Identifiant   : CVE-2099-0001 (fictif)
+# Composant     : exemple-lib 1.2.3
+# Justification : fonction vulnérable jamais appelée par VinciTasks, aucun correctif publié
+# Validé par    : RSSI VinciTasks (fictif), le 2026-12-17
+# Expire le     : 2027-01-16 (30 jours) - à réexaminer avant cette date
+CVE-2099-0001 exp:2027-01-16
