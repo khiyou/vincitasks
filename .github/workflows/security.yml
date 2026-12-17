@@ -10,7 +10,7 @@ permissions: {}
 
 jobs:
   secrets:
-    name: Secrets (gitleaks)
+    name: Secrets (gitleaks).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
