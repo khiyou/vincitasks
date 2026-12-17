@@ -1,21 +1,26 @@
-name: secrets
+name: Security
 
-on: 
-  push: 
+on:
+  push:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
+# Aucun droit par défaut : chaque job déclare les siens
 permissions: {}
 
 jobs:
   secrets:
-    name: Secrets (gitleaks).
+    name: Secrets (gitleaks)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 0
+          fetch-depth: 0              # tout l'historique, pas seulement le dernier commit
+          persist-credentials: false
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

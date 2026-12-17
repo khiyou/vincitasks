@@ -1,0 +1,5 @@
+# Secrets présents dans l'historique Git (commit initial 1f4d2c0), retirés du code
+# et considérés comme révoqués. Format : <commit>:<fichier>:<règle>:<ligne>
+#
+# STORAGE_SECRET_ACCESS_KEY (app/config.py) - révoquée le 2026-12-17
+1f4d2c0718120d2d4a1c42133340d05b40ec9b4f:app/config.py:generic-api-key:10
