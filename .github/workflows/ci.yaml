@@ -102,7 +102,7 @@ jobs:
         # "always()" : on le sauvegarde MÊME si les tests ont échoué.
         # C'est justement dans ce cas qu'on veut lire le rapport !
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: rapport-tests-${{ matrix.python-version }}   # un rapport par version de Python
           path: rapport-tests.xml
