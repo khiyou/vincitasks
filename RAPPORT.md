@@ -37,7 +37,7 @@ Après `git revert HEAD`, le pipeline repasse au vert.
 ![Log de l'échec](captures/etape9-log-echec.png)
 ![Retour au vert](captures/etape9-retour-au-vert.png)
 
-**Délai de retour.** Entre le push et l'échec affiché sur la PR, il s'est écoulé environ __ s. Ce délai est important : plus l'équipe apprend vite qu'un changement casse quelque chose, moins l'erreur coûte cher à corriger, et moins elle risque d'atteindre `main` ou la production.
+**Délai de retour.** Entre le push et l'échec affiché sur la PR, il s'est écoulé environ 14 s (exécution n° 2 : 09:44:08 → 09:44:22 UTC). Ce délai est important : plus l'équipe apprend vite qu'un changement casse quelque chose, moins l'erreur coûte cher à corriger, et moins elle risque d'atteindre `main` ou la production.
 
 ### TP 1C – Industrialisation
 
@@ -45,9 +45,9 @@ Après `git revert HEAD`, le pipeline repasse au vert.
 
 **Étape 11 – Cache pip.** Durée de l'étape `pip install` :
 
-- Sans cache : __ s (pipeline total : 52 s)
-- Avec cache, 1er passage : __ s (pipeline total : 30 s)
-- Avec cache, 2e passage : __ s (pipeline total : 40 s)
+- Sans cache : 11 s (Python 3.11) et 16 s (Python 3.12), pipeline total : 52 s
+- Avec cache, 1er passage : 5 s et 3 s, pipeline total : 30 s
+- Avec cache, 2e passage : 3 s et 3 s, pipeline total : 40 s
 
 Le premier passage remplit le cache, et les suivants le réutilisent au lieu de tout retélécharger. La durée totale varie aussi avec la disponibilité des machines GitHub (le lint seul passe de 10 s à 18 s), donc c'est la durée de `pip install` qu'il faut comparer.
 
