@@ -143,6 +143,8 @@ Deux idées pour réduire ce temps :
 
 **Les deux outils ne trouvent pas la même chose.** gitleaks cherche des formats de jetons connus et des chaînes à forte entropie. Il rate donc `SECRET_KEY`, trop lisible, mais il fouille tout l'historique Git. bandit repère les variables dont le nom évoque un mot de passe (`*KEY*`, `*SECRET*`), quelle que soit leur valeur, mais il ne lit que le code actuel. Aucun des deux ne détecte `STORAGE_ACCESS_KEY_ID = "AKIAZ7VINCITASKS0001"` : ce n'est pas un format AWS valide, et le nom ne contient ni « password » ni « secret ». Il faut donc combiner plusieurs outils et faire une revue humaine.
 
+![gitleaks trouve la clé de stockage dans l'historique](captures/j3-etape1-gitleaks-inventaire.png)
+
 ### Étape 2 – Procédure de remédiation (si les secrets étaient réels)
 
 1. **Révoquer d'abord**, dans l'heure, et au plus tard sous 24 h (règle R1) : désactiver la clé de stockage chez le fournisseur et changer `SECRET_KEY`. Un secret publié dans un dépôt public doit être considéré comme compromis : le retirer du code ne suffit pas.
@@ -167,6 +169,10 @@ Notre choix : ne pas réécrire l'historique, révoquer, puis déclarer l'emprei
 Le job `Secrets (gitleaks)` de `security.yml` récupère tout l'historique (`fetch-depth: 0`).
 
 **Il échoue alors que le secret a été retiré du code**, parce que le secret est toujours présent dans le commit `1f4d2c0` de l'historique. Retirer une ligne ne fait pas disparaître le secret. Après révocation, son empreinte est déclarée dans `.gitleaksignore`, avec la date de révocation.
+
+Ci-dessous, `config.py` lit déjà ses valeurs dans l'environnement, mais gitleaks trouve toujours la clé dans le commit `1f4d2c0` :
+
+![Le secret reste dans l'historique](captures/j3-etape4-gitleaks-historique.png)
 
 En local, le hook `gitleaks` de `.pre-commit-config.yaml` (installé avec `pre-commit install`) refuse un commit contenant un faux jeton `ghp_…` (règle `github-pat`).
 
