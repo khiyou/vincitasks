@@ -1,11 +1,9 @@
 # Rapport de TP – CI/CD M1
 
-Nom(s) :
+Nom(s) : trinôme @khiyou, @LuBoys, @grekszdalma
 Dépôt : https://github.com/khiyou/vincitasks
 
 ## Jour 1 – Contrôle des changements et premier pipeline
-
-Travail en trinôme : @khiyou, @LuBoys, @grekszdalma.
 
 ### Règles de protection choisies et justification
 
@@ -37,7 +35,7 @@ Après `git revert HEAD`, le pipeline repasse au vert.
 ![Log de l'échec](captures/etape9-log-echec.png)
 ![Retour au vert](captures/etape9-retour-au-vert.png)
 
-**Délai de retour.** Entre le push et l'échec affiché sur la PR, il s'est écoulé environ __ s. Ce délai est important : plus l'équipe apprend vite qu'un changement casse quelque chose, moins l'erreur coûte cher à corriger, et moins elle risque d'atteindre `main` ou la production.
+**Délai de retour.** Entre le push et l'échec affiché sur la PR, il s'est écoulé environ 14 s (exécution n° 2 : 09:44:08 → 09:44:22 UTC). Ce délai est important : plus l'équipe apprend vite qu'un changement casse quelque chose, moins l'erreur coûte cher à corriger, et moins elle risque d'atteindre `main` ou la production.
 
 ### TP 1C – Industrialisation
 
@@ -45,27 +43,27 @@ Après `git revert HEAD`, le pipeline repasse au vert.
 
 **Étape 11 – Cache pip.** Durée de l'étape `pip install` :
 
-- Sans cache : __ s (pipeline total : 52 s)
-- Avec cache, 1er passage : __ s (pipeline total : 30 s)
-- Avec cache, 2e passage : __ s (pipeline total : 40 s)
+- Sans cache : 11 s (Python 3.11) et 16 s (Python 3.12), pipeline total : 52 s
+- Avec cache, 1er passage : 5 s et 3 s, pipeline total : 30 s
+- Avec cache, 2e passage : 3 s et 3 s, pipeline total : 40 s
 
-Le premier passage remplit le cache, et les suivants le réutilisent au lieu de tout retélécharger. La durée totale varie aussi avec la disponibilité des machines GitHub (le lint seul passe de 10 s à 18 s), donc c'est la durée de `pip install` qu'il faut comparer.
+Avec le cache, `pip install` passe d'environ 11-16 s à 3-5 s : les paquets sont restaurés au lieu d'être retéléchargés. La durée totale varie surtout avec la disponibilité des machines GitHub (le lint seul passe de 10 s à 18 s), c'est donc `pip install` qu'il faut comparer.
 
 ![Sans cache](captures/etape11-sans-cache.png)
 ![Cache, 1er passage](captures/etape11-cache-passage1.png)
 ![Cache, 2e passage](captures/etape11-cache-passage2.png)
 
-**Étape 12 – Checks obligatoires.** Le ruleset de `main` exige les checks `Lint (ruff)`, `Tests (Python 3.11)` et `Tests (Python 3.12)`, ainsi qu'une branche à jour avant la fusion. Une PR dont un test échoue ne peut plus être fusionnée.
+**Étape 12 – Checks obligatoires.** Le ruleset de `main` exige les checks `Lint (ruff)`, `Tests (Python 3.11)` et `Tests (Python 3.12)`, ainsi qu'une branche à jour avant la fusion. Une PR dont un check requis échoue ne peut plus être fusionnée : ci-dessous, `Lint (ruff)` est rouge et le bouton Merge est grisé.
 
-![PR bloquée par un test en échec](captures/etape12-pr-bloquee.png)
+![PR bloquée par un check requis en échec](captures/etape12-pr-bloquee.png)
 
 **Étape 13 – Badge et concurrence.** Le badge CI est affiché en haut du README. Le bloc `concurrency` annule l'exécution en cours quand un nouveau commit est poussé sur la même branche, ce qui évite de consommer des minutes de CI pour un commit déjà dépassé.
 
 ### Difficultés rencontrées
 
-- L'installation de python 3.15 n'était pas compatible avec la version de PyYAML 6.0.2 ce qui créait une erreur. J'ai dû réinstaller la version de python 3.12.
-- Le fichier des propriétaires de code avait d'abord été nommé ".github/CODEOWNERS.md". GitHub ne reconnaît que "CODEOWNERS" sans extension, donc la règle "Require review from Code Owners" n'avait aucun effet. Le fichier a été renommé dans la PR du rapport.
-- "CREATE TABLE IF NOT EXISTS" n'ajoute pas la colonne "priority" à une base SQLite déjà créée : il faut supprimer l'ancienne base locale (les tests utilisent une base neuve à chaque exécution).
+- Python 3.15 n'était pas compatible avec PyYAML 6.0.2 : il a fallu revenir à Python 3.12.
+- Le fichier `.github/CODEOWNERS.md` n'était pas reconnu : GitHub n'accepte que `CODEOWNERS` sans extension. Il a été renommé.
+- `CREATE TABLE IF NOT EXISTS` n'ajoute pas la colonne `priority` à une base SQLite existante : il faut supprimer l'ancienne base locale.
 
 ## Jour 2 – Build, versionnement et déploiement continu
 
@@ -100,18 +98,19 @@ Un **tag** (`1.0.0`, `latest`) est une étiquette lisible qui peut être déplac
 L'environnement `recette` n'a pas de protection. L'environnement `production` exige l'approbation d'un relecteur, et les deux n'acceptent que `main` et les tags `v*`. Le pipeline enchaîne la construction de l'image, le déploiement en recette, puis une attente d'approbation avant la production. Chaque déploiement se fait par digest et se termine par un test de fumée qui vérifie la version.
 
 ![Attente d'approbation de la production](captures/j2-etape7-attente-approbation.png)
-
 ![Résumé du déploiement en production](captures/j2-etape7-resume-production.png)
+
+Pour la v1.1.0, les 4 jobs (build, recette, production, release) passent en 2 min 13 s.
 
 ### Étape 8 – Release v1.1.0
 
 Le job `release` ne tourne que sur les tags `v*`, après la production, avec la seule permission `contents: write`.
 
-La v1.1.0 est un **incrément mineur** : elle ajoute une fonctionnalité (le champ `priorite`) sans rien casser. Les clients existants continuent de fonctionner, car le champ est facultatif et vaut `normale` par défaut. Une rupture de compatibilité aurait demandé une version majeure (2.0.0), et une simple correction une version de correctif (1.0.1).
+La v1.1.0 est un **incrément mineur** : elle ajoute une fonctionnalité (le champ `priority`) sans rien casser. Les clients existants continuent de fonctionner, car le champ est facultatif et vaut `normale` par défaut. Une rupture de compatibilité aurait demandé une version majeure (2.0.0), et une simple correction une version de correctif (1.0.1).
 
 ### Étape 9 – Workflow de retour arrière
 
-`rollback.yml` se lance à la main avec une version obligatoire. Il s'exécute dans l'environnement `production`, donc avec approbation. Il échoue explicitement si la version est mal formée ou si l'image n'existe pas, puis il déploie l'image et lance le test de fumée avec cette version.
+`rollback.yml` se lance à la main avec une version obligatoire. Il s'exécute dans l'environnement `production`, donc avec approbation. Il échoue explicitement si la version est mal formée ou si l'image n'existe pas, puis il déploie l'image et lance le test de fumée.
 
 ### Étape 10 – Exercice d'incident (1.1.0 → 1.0.0)
 
@@ -143,6 +142,8 @@ Deux idées pour réduire ce temps :
 
 **Les deux outils ne trouvent pas la même chose.** gitleaks cherche des formats de jetons connus et des chaînes à forte entropie. Il rate donc `SECRET_KEY`, trop lisible, mais il fouille tout l'historique Git. bandit repère les variables dont le nom évoque un mot de passe (`*KEY*`, `*SECRET*`), quelle que soit leur valeur, mais il ne lit que le code actuel. Aucun des deux ne détecte `STORAGE_ACCESS_KEY_ID = "AKIAZ7VINCITASKS0001"` : ce n'est pas un format AWS valide, et le nom ne contient ni « password » ni « secret ». Il faut donc combiner plusieurs outils et faire une revue humaine.
 
+![gitleaks trouve la clé de stockage dans l'historique](captures/j3-etape1-gitleaks-inventaire.png)
+
 ### Étape 2 – Procédure de remédiation (si les secrets étaient réels)
 
 1. **Révoquer d'abord**, dans l'heure, et au plus tard sous 24 h (règle R1) : désactiver la clé de stockage chez le fournisseur et changer `SECRET_KEY`. Un secret publié dans un dépôt public doit être considéré comme compromis : le retirer du code ne suffit pas.
@@ -166,9 +167,11 @@ Notre choix : ne pas réécrire l'historique, révoquer, puis déclarer l'emprei
 
 Le job `Secrets (gitleaks)` de `security.yml` récupère tout l'historique (`fetch-depth: 0`).
 
-**Il échoue alors que le secret a été retiré du code**, parce que le secret est toujours présent dans le commit `1f4d2c0` de l'historique. Retirer une ligne ne fait pas disparaître le secret. Après révocation, son empreinte est déclarée dans `.gitleaksignore`, avec la date de révocation.
+**Il échoue alors que le secret a été retiré du code** : la clé reste dans le commit `1f4d2c0` de l'historique (capture ci-dessous, `config.py` déjà corrigé). Après révocation, son empreinte est déclarée dans `.gitleaksignore`, avec la date de révocation.
 
-En local, le hook `gitleaks` de `.pre-commit-config.yaml` (installé avec `pre-commit install`) refuse un commit contenant un faux jeton `ghp_…` (règle `github-pat`).
+![Le secret reste dans l'historique](captures/j3-etape4-gitleaks-historique.png)
+
+En local, le hook `gitleaks` de `.pre-commit-config.yaml` (installé avec `pre-commit install`) refuse un commit contenant un faux jeton `ghp_…` (règle `github-pat`, `Failed`).
 
 ![Commit refusé par pre-commit](captures/j3-etape4-precommit-refuse.png)
 
@@ -177,7 +180,7 @@ En local, le hook `gitleaks` de `.pre-commit-config.yaml` (installé avec `pre-c
 Pour les 4 workflows (`ci`, `cd`, `rollback`, `security`) :
 - `permissions: {}` au niveau du workflow, puis les droits strictement nécessaires job par job ;
 - `persist-credentials: false` sur chaque `actions/checkout`, puisqu'aucun job ne pousse avec Git ;
-- `actions/checkout` épinglé par SHA (`11d5960…`, v4.4.0), ainsi que `actions/setup-python` (`a26af69…`, v5.6.0). Un tag peut être déplacé par un attaquant, un SHA non ;
+- toutes les actions sont épinglées par SHA complet, avec la version en commentaire (ex. `actions/checkout@11d5960… # v4.4.0`). Un tag peut être déplacé par un attaquant, un SHA non ;
 - aucune commande `run:` n'utilise `${{ github.event… }}`. L'entrée du rollback passe par une variable d'environnement, ce qui évite l'injection de commandes.
 
 ### Étape 6 – Dependabot
@@ -267,5 +270,10 @@ Aucune vulnérabilité ne reste sans correctif. `.trivyignore` contient donc une
 | R8 Dérogations limitées à 30 jours | Date d'expiration `exp:` dans `.trivyignore` | `security.yml` › sca, image | `.trivyignore` commenté | La validation par le RSSI n'est pas vérifiée automatiquement, et `.gitleaksignore` n'a pas d'expiration. Proposition : faire du RSSI le Code Owner de ces fichiers. |
 | R9 Tests dynamiques en recette | **Non couverte** | – | – | Proposition : job DAST (OWASP ZAP baseline) sur l'application de recette, avant la production (Jour 4). |
 | R10 Conservation 90 jours | Artefacts SBOM conservés 90 jours (`retention-days: 90`) | `security.yml` › image | Artefacts Actions | **Partiellement couverte** : les logs dépendent du réglage de rétention du dépôt (90 jours par défaut, modifiable). Proposition : exporter les preuves vers un stockage externe. |
+
+### Difficultés rencontrées
+
+- Un fichier de test `faux.py` créé avec `echo` dans PowerShell était encodé en UTF-16 : gitleaks ne l'a pas lu, le commit est passé et ruff a fait échouer la CI. Le fichier a été supprimé ; il faut créer ce type de fichier avec `Out-File -Encoding ascii`.
+- `gitleaks` n'était pas reconnu après l'installation via winget : il fallait redémarrer complètement VS Code pour recharger le `PATH`.
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
