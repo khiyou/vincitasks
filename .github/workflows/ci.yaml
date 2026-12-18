@@ -44,7 +44,7 @@ jobs:
       contents: read
     steps:                     # les étapes, exécutées dans l'ordre (chaque "-" = une étape)
       # 1. Copier notre code sur l'ordinateur loué.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # 2. Installer Python (le langage de notre application), version 3.12.
@@ -75,7 +75,7 @@ jobs:
         python-version: ["3.11", "3.12"]
     steps:
       # 1. Copier notre code.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # 2. Installer la version de Python choisie par la matrice.
