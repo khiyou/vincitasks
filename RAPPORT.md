@@ -193,6 +193,11 @@ Pour les 4 workflows (`ci`, `cd`, `rollback`, `security`) :
 - `SCA (pip-audit + Trivy)` : bloquant sur HIGH et CRITICAL, quand un correctif existe ;
 - `Image (Trivy + SBOM)` : bloquant, avec un SBOM CycloneDX archivé 90 jours.
 
+Après la fusion, l'onglet **Security and quality › Code scanning** liste les 14 alertes Semgrep trouvées sur `main`. Elles sont toutes fermées comme corrigées (« closed as fixed »), et il ne reste aucune alerte ouverte.
+
+![Alertes Semgrep corrigées](captures/j3-etape7-code-scanning-corriges.png)
+![Aucune alerte ouverte](captures/j3-etape7-code-scanning-vide.png)
+
 ### Étape 8 – Contrôles obligatoires et problèmes détectés
 
 Les checks `Secrets (gitleaks)`, `SAST (Bandit)`, `SCA (pip-audit + Trivy)` et `Image (Trivy + SBOM)` sont requis sur `main`. Sur le code d'origine, le workflow échoue avec les problèmes suivants :
